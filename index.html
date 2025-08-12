@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DEVNITY YULDASHEV — 60 min Timer</title>
+<style>
+
+  /* Yangi animatsiya va mobil moslashuv */
+  .active-timer {
+    transform: scale(1.2);
+    transition: transform 0.4s ease, margin 0.4s ease;
+    margin: 20px auto !important;
+  }
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+    .card {
+      grid-template-columns: 1fr !important;
+      text-align: center;
+    }
+    .right {
+      order: -1;
+    }
+    .timer-wrap {
+      width: 240px !important;
+      height: 240px !important;
+    }
+    svg {
+      width: 240px !important;
+      height: 240px !important;
+    }
+  }
+
+
+
+  :root{
+    --bg1: #0f172a;
+    --bg2: #0b1220;
+    --accent: #7c3aed;
+    --accent-2: #06b6d4;
+    --glass: rgba(255,255,255,0.06);
+    --muted: rgba(255,255,255,0.6);
+    --danger: #ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.12), transparent 10%),
+                radial-gradient(900px 400px at 90% 90%, rgba(6,182,212,0.08), transparent 10%),
+                linear-gradient(180deg,var(--bg1),var(--bg2));
+    font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial;
+    color: #fff;
+    padding:24px;
+  }
+
+  .card{
+    width: min(920px, 96%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:20px;
+    padding:28px;
+    box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:24px;
+    align-items:center;
+  }
+
+  /* Left: title + info */
+  .left {
+    padding-left:6px;
+  }
+  .brand {
+    font-weight:800;
+    letter-spacing:1.2px;
+    font-size:20px;
+    color: linear-gradient(90deg,var(--accent),var(--accent-2));
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand .logo {
+    width:48px;height:48px;border-radius:10px;
+    background: linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;
+    color:white;font-size:18px;
+    box-shadow: 0 6px 18px rgba(124,58,237,0.2), inset 0 -6px 18px rgba(0,0,0,0.12);
+  }
+  h1 {
+    margin:14px 0 6px 0;
+    font-size:28px;
+    letter-spacing:-0.5px;
+  }
+  p.desc {
+    margin:0;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.5;
+  }
+
+  /* Right: timer circle */
+  .right {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+
+  .timer-wrap{
+    position:relative;
+    width:320px;
+    height:320px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  /* SVG circle */
+  svg { transform: rotate(-90deg); width:320px; height:320px; }
+  .time-display {
+    position:absolute;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+  }
+  .time-display .minutes {
+    font-size:48px;
+    font-weight:800;
+    letter-spacing:1px;
+  }
+  .time-display .label {
+    color:var(--muted);
+    font-size:13px;
+    margin-top:6px;
+  }
+
+  .controls {
+    display:flex;
+    gap:10px;
+    margin-top:6px;
+  }
+  .btn {
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.06);
+    color:#fff;
+    padding:10px 14px;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:700;
+    letter-spacing:0.3px;
+    transition: transform .12s ease, box-shadow .12s;
+  }
+  .btn:hover{ transform: translateY(-3px); box-shadow: 0 8px 30px rgba(2,6,23,0.45); }
+  .btn.primary{
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    border: none;
+    box-shadow: 0 10px 30px rgba(124,58,237,0.18);
+  }
+  .btn.ghost{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .small-note{ font-size:12px; color:var(--muted); margin-top:8px; }
+
+  /* pulse animation when almost done */
+  .pulse {
+    animation: pulseGlow 1s infinite ease-in-out;
+  }
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.0); }
+    70% { box-shadow: 0 0 0 20px rgba(239,68,68,0.04); }
+    100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.0); }
+  }
+
+  /* responsive */
+  @media (max-width:900px){
+    .card { grid-template-columns: 1fr; padding:20px; }
+    .right { order:-1; }
+    svg { width:260px;height:260px; }
+    .timer-wrap { width:260px;height:260px; }
+  }
+</style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="60 minute timer">
+    <div class="left">
+      <div class="brand">
+        <div class="logo">DV</div>
+        <div style="display:flex;flex-direction:column;">
+          <div style="font-weight:700">DEVNITY YULDASHEV</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">60 daqiqalik taymer / budilnik</div>
+        </div>
+      </div>
+
+      <h1>60:00 — Toʻliq konsentratsiya</h1>
+      <p class="desc">Bu budilnik sizga 60 daqiqalik deep work yoki IELTS reading uchun ideal vaqtni beradi. Boshlash uchun <strong>Start</strong> tugmasini bosing. Vaqt tugagach chiroyli signal chaladi.</p>
+
+      <div style="margin-top:18px;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn primary" id="startBtn" aria-live="polite">Start</button>
+          <button class="btn" id="pauseBtn" disabled>Pause</button>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+          <button class="btn ghost" id="fullscreenBtn">Fullscreen</button>
+        </div>
+        <div class="small-note">Siz vaqtni toʻgʻridan-toʻgʻri sozlashingiz mumkin: <span id="timeAdjust" style="font-weight:700; cursor:pointer; text-decoration:underline">60:00</span></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="timer-wrap" id="timerWrap" aria-hidden="false">
+        <svg viewBox="0 0 120 120" role="img" aria-label="Progress circle">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1">
+              <stop offset="0%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <!-- background ring -->
+          <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.06)" stroke-width="12" fill="none"></circle>
+          <!-- progress ring -->
+          <circle id="progressRing" cx="60" cy="60" r="52" stroke="url(#g1)" stroke-width="12" stroke-linecap="round" fill="none"
+                  stroke-dasharray="326.7256" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.9s linear;"></circle>
+        </svg>
+
+        <div class="time-display" id="timeDisplay" role="timer" aria-live="assertive">
+          <div class="minutes" id="timeText">60:00</div>
+          <div class="label" id="statusLabel">Ready</div>
+        </div>
+      </div>
+
+      <div class="controls" style="margin-top:6px">
+        <div style="font-size:13px;color:var(--muted)">Remaining</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ====== Configuration ======
+  let TOTAL_SECONDS = 60 * 60; // default 60 minutes
+  const RADIUS = 52;
+  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+  // ====== Elements ======
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const timeText = document.getElementById('timeText');
+  const statusLabel = document.getElementById('statusLabel');
+  const progressRing = document.getElementById('progressRing');
+  const timerWrap = document.getElementById('timerWrap');
+  const timeAdjust = document.getElementById('timeAdjust');
+
+  // setup ring
+  progressRing.style.strokeDasharray = String(CIRCUMFERENCE);
+  progressRing.style.strokeDashoffset = String(0);
+
+  let remaining = TOTAL_SECONDS;
+  let timer = null;
+  let running = false;
+  let endAudioCtx = null;
+
+  // Format seconds to MM:SS
+  function fmt(s){
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+  }
+
+  function updateUI(){
+    timeText.textContent = fmt(remaining);
+    // progress: start full ring and reduce as time passes (dashoffset from 0 -> circumference)
+    const fraction = (TOTAL_SECONDS - remaining) / TOTAL_SECONDS;
+    const offset = Math.min(Math.max(fraction, 0), 1) * CIRCUMFERENCE;
+    progressRing.style.strokeDashoffset = String(offset);
+
+    // status
+    if (!running && remaining === TOTAL_SECONDS) {
+      statusLabel.textContent = 'Ready';
+    } else if (running) {
+      statusLabel.textContent = 'Running';
+    } else if (!running && remaining !== TOTAL_SECONDS) {
+      statusLabel.textContent = 'Paused';
+    }
+
+    // visual cue when less than 60s
+    if (remaining <= 10 && remaining > 0) {
+      timerWrap.classList.add('pulse');
+      progressRing.style.filter = 'drop-shadow(0 10px 30px rgba(239,68,68,0.18))';
+    } else {
+      timerWrap.classList.remove('pulse');
+      progressRing.style.filter = '';
+    }
+  }
+
+  function tick(){
+    if (remaining <= 0) {
+      stopTimer();
+      onFinish();
+      return;
+    }
+    remaining--;
+    updateUI();
+  }
+
+  function startTimer(){
+    if (running) return;
+    running = true;
+    startBtn.disabled = true;
+    pauseBtn.disabled = false;
+    resetBtn.disabled = false;
+    timer = setInterval(tick, 1000);
+    updateUI();
+  }
+
+  function stopTimer(){
+    running = false;
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+    if (timer) { clearInterval(timer); timer = null; }
+    updateUI();
+  }
+
+  function pauseTimer(){
+    if (!running) return;
+    running = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+    updateUI();
+  }
+
+  function resetTimer(){
+    if (timer) { clearInterval(timer); timer = null; }
+    remaining = TOTAL_SECONDS;
+    running = false;
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+    resetBtn.disabled = false;
+    updateUI();
+  }
+
+  // end sound using WebAudio (simple pleasant chime)
+  function playEndSound(){
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+
+      // create a gentle rising tone sequence
+      const freqs = [880, 660, 990];
+      freqs.forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f;
+        g.gain.value = 0;
+        o.connect(g);
+        g.connect(ctx.destination);
+        const start = now + i * 0.18;
+        const dur = 0.35;
+        o.start(start);
+        g.gain.linearRampToValueAtTime(0.12, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        o.stop(start + dur + 0.02);
+      });
+
+      // soft bell (longer)
+      const bell = ctx.createOscillator();
+      const bg = ctx.createGain();
+      bell.type = 'triangle';
+      bell.frequency.value = 440;
+      bg.gain.value = 0;
+      bell.connect(bg);
+      bg.connect(ctx.destination);
+      bell.start(now + 0.6);
+      bg.gain.linearRampToValueAtTime(0.18, now + 0.62);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+      bell.stop(now + 2.25);
+
+    } catch(e){
+      // fallback: try HTML5 audio beep
+      const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');
+      a.play().catch(()=>{});
+    }
+  }
+
+  function onFinish(){
+    updateUI();
+    statusLabel.textContent = 'Time is up!';
+    playEndSound();
+    // visual flash
+    document.body.animate([{filter:'brightness(1.0)'},{filter:'brightness(1.25)'}], {duration:350, iterations:3});
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+  }
+
+  // ===== Button events =====
+  startBtn.addEventListener('click', startTimer);
+  pauseBtn.addEventListener('click', pauseTimer);
+  resetBtn.addEventListener('click', () => {
+    if (confirm('Vaqtni qaytadan 60:00 ga tiklamoqchimisiz?')) resetTimer();
+  });
+
+  fullscreenBtn.addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  });
+
+  // allow adjusting time by clicking the small text
+  timeAdjust.addEventListener('click', () => {
+    const val = prompt('Sozlang — vaqt (daqiqa):', String(Math.floor(TOTAL_SECONDS/60)));
+    if (!val) return;
+    const n = parseInt(val);
+    if (isNaN(n) || n <= 0 || n > 999) { alert('Iltimos 1 dan 999 gacha butun son kiriting.'); return; }
+    TOTAL_SECONDS = n * 60;
+    remaining = TOTAL_SECONDS;
+    timeAdjust.textContent = fmt(TOTAL_SECONDS);
+    resetTimer();
+  });
+
+  // Initialize UI
+  updateUI();
+
+  // accessibility: keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.key === ' '){ // space: start/pause
+      e.preventDefault();
+      if (running) pauseTimer(); else startTimer();
+    } else if (e.key.toLowerCase() === 'r') {
+      resetTimer();
+    }
+  });
+
+  function startTimer(){
+    if (running) return;
+    running = true;
+    startBtn.style.display = 'none'; // Start yashirish
+    pauseBtn.style.display = 'inline-block'; // Faqat Pause ko‘rsatish
+    resetBtn.style.display = 'none';
+    fullscreenBtn.style.display = 'none';
+
+    // Timer markazga kelib kattalashadi
+    timerWrap.classList.add('active-timer');
+
+    timer = setInterval(tick, 1000);
+    updateUI();
+  }
+
+
+/* --- Replace your existing tick/startTimer/pauseTimer/stopTimer/onFinish with these --- */
+
+/* ensure pause button hidden initially */
+pauseBtn.style.display = 'none';
+
+function tick(){
+  // when tick runs, check end first
+  if (remaining <= 0) {
+    onFinish();
+    return;
+  }
+  remaining--;
+  updateUI();
+}
+
+/* Start: hide Start, show Pause (text 'Pause'), hide Reset/Fullscreen, zoom timer */
+function startTimer(){
+  if (running) return;
+  running = true;
+
+  // UI
+  if (startBtn) startBtn.style.display = 'none';
+  if (pauseBtn) { pauseBtn.style.display = 'inline-block'; pauseBtn.textContent = 'Pause'; pauseBtn.disabled = false; }
+  if (resetBtn) resetBtn.style.display = 'none';
+  if (fullscreenBtn) fullscreenBtn.style.display = 'none';
+
+  // visual zoom
+  timerWrap.classList.add('active-timer');
+
+  // start ticking
+  if (timer) clearInterval(timer);
+  timer = setInterval(tick, 1000);
+  updateUI();
+}
+
+
+function pauseTimer(){
+  // if timer running -> pause
+  if (running) {
+    running = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    if (pauseBtn) pauseBtn.textContent = 'Resume';
+    // keep Pause (now 'Resume') visible, leave startBtn hidden per your request
+    updateUI();
+    return;
+  }
+
+  // if not running but we previously started (i.e., user pressed Resume) -> resume
+  // only resume when there is remaining time
+  if (remaining > 0) {
+    running = true;
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
+    // hide startBtn to keep only pause visible while running
+    if (startBtn) startBtn.style.display = 'none';
+    // restart interval
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, 1000);
+    updateUI();
+  }
+}
+
+/* Stop / restore UI to initial state (used when user cancels or to reset UI) */
+function stopTimer(){
+  running = false;
+  if (timer) { clearInterval(timer); timer = null; }
+
+  // Restore buttons to original layout
+  if (startBtn) startBtn.style.display = 'inline-block';
+  if (pauseBtn) { pauseBtn.style.display = 'none'; pauseBtn.textContent = 'Pause'; }
+  if (resetBtn) resetBtn.style.display = 'inline-block';
+  if (fullscreenBtn) fullscreenBtn.style.display = 'inline-block';
+
+  // remove zoom
+  timerWrap.classList.remove('active-timer');
+  updateUI();
+}
+
+
+function onFinish(){
+  // stop interval and set running false
+  if (timer) { clearInterval(timer); timer = null; }
+  running = false;
+
+  // Restore UI to starting layout
+  if (startBtn) startBtn.style.display = 'inline-block';
+  if (pauseBtn) { pauseBtn.style.display = 'none'; pauseBtn.textContent = 'Pause'; }
+  if (resetBtn) resetBtn.style.display = 'inline-block';
+  if (fullscreenBtn) fullscreenBtn.style.display = 'inline-block';
+  timerWrap.classList.remove('active-timer');
+
+  // update label + sound + flash
+  statusLabel.textContent = 'Time is up!';
+  playEndSound();
+  try {
+    document.body.animate([{filter:'brightness(1.0)'},{filter:'brightness(1.25)'}], {duration:350, iterations:3});
+  } catch(e){}
+  updateUI();
+}
+
+
+
+  // Boshlang‘ich tugmalar holati
+  pauseBtn.style.display = 'none';
+  function onFinish() {
+  updateUI();
+  statusLabel.textContent = 'Time is up!';
+  playEndSound();
+
+  // Ekranni miltillatish animatsiyasi
+  document.body.animate(
+    [{ filter: 'brightness(1.0)' }, { filter: 'brightness(1.25)' }],
+    { duration: 350, iterations: 3 }
+  );
+
+  // Browser notification chiqarish
+  if ("Notification" in window) {
+    if (Notification.permission === "granted") {
+      new Notification("⏰ Timer Finished!", {
+        body: "Your countdown is over.",
+        icon: "https://cdn-icons-png.flaticon.com/512/992/992700.png"
+      });
+    } else if (Notification.permission !== "denied") {
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          new Notification("⏰ Timer Finished!", {
+            body: "Your countdown is over.",
+            icon: "https://cdn-icons-png.flaticon.com/512/992/992700.png"
+          });
+        }
+      });
+    }
+  }
+
+  stopTimer(); // Avtomatik tugmalarni qaytarish
+}
+
+</script>
+
+</body>
+</html>
